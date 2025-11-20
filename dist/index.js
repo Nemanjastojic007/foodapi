@@ -271,16 +271,103 @@ const summarizeFood = (food) => ({
         carbsGrams: getNutrientValue(food, 'carbs')
     }
 });
-// Root endpoint for easy testing
+// Root endpoint with welcome message, API documentation, and USDA disclaimer
 app.get('/', (_req, res) => {
     res.json({
-        message: 'USDA Food API',
+        message: 'Welcome to the USDA Food Data API',
         version: '1.0.0',
-        endpoints: {
-            health: '/health',
-            foods: '/foods?type=<food_name>&limit=<number>'
+        description: 'A RESTful API for searching and retrieving food nutrition data from the USDA Food Data Central database.',
+        documentation: {
+            baseUrl: process.env.VERCEL_URL
+                ? `https://${process.env.VERCEL_URL}`
+                : `http://localhost:${PORT}`,
+            endpoints: {
+                root: {
+                    path: '/',
+                    method: 'GET',
+                    description: 'Returns API documentation and available endpoints',
+                    example: '/'
+                },
+                health: {
+                    path: '/health',
+                    method: 'GET',
+                    description: 'Returns API health status and configuration',
+                    example: '/health'
+                },
+                foods: {
+                    path: '/foods',
+                    method: 'GET',
+                    description: 'Search for foods and retrieve nutrition information',
+                    parameters: {
+                        type: {
+                            required: true,
+                            type: 'string',
+                            description: 'Food name or description to search for',
+                            example: 'apple',
+                            validation: {
+                                minLength: 1,
+                                maxLength: 200,
+                                allowedCharacters: 'letters, numbers, spaces, hyphens, apostrophes, commas, periods, ampersands, parentheses'
+                            }
+                        },
+                        limit: {
+                            required: false,
+                            type: 'number',
+                            description: 'Maximum number of results to return',
+                            default: 5,
+                            min: 1,
+                            max: 50,
+                            example: 10
+                        }
+                    },
+                    example: '/foods?type=apple&limit=5',
+                    response: {
+                        query: 'string - The search query used',
+                        limit: 'number - The limit applied',
+                        totalHits: 'number - Total matching results in USDA database',
+                        results: [
+                            {
+                                fdcId: 'number - Food Data Central ID',
+                                description: 'string - Food description',
+                                brandName: 'string | null - Brand name if available',
+                                servingSize: 'number | null - Serving size',
+                                servingSizeUnit: 'string | null - Unit for serving size',
+                                calories: 'number | null - Calories per serving',
+                                macros: {
+                                    proteinGrams: 'number | null - Protein in grams',
+                                    fatGrams: 'number | null - Fat in grams',
+                                    carbsGrams: 'number | null - Carbohydrates in grams'
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
         },
-        example: '/foods?type=apple&limit=5'
+        features: [
+            'Search USDA Food Data Central database',
+            'Retrieve detailed nutrition information',
+            'Get macronutrients (protein, fat, carbs) and calories',
+            'Comprehensive error handling',
+            'Rate limiting for API protection',
+            'Input validation and sanitization'
+        ],
+        rateLimiting: {
+            window: '15 minutes',
+            maxRequests: 100,
+            message: 'Rate limit applies per IP address'
+        },
+        disclaimer: {
+            usda: 'This product uses the USDA Food Data Central API but is not endorsed or certified by the USDA. The data provided is sourced from the USDA FoodData Central database (https://fdc.nal.usda.gov/).',
+            dataSource: 'USDA FoodData Central',
+            dataSourceUrl: 'https://fdc.nal.usda.gov/',
+            apiGuide: 'https://fdc.nal.usda.gov/api-guide.html',
+            note: 'All nutrition data is provided as-is from the USDA database. This API serves as a wrapper and does not modify or validate the nutritional information provided by the USDA.'
+        },
+        support: {
+            issues: 'For issues or questions, please refer to the project repository or contact the API maintainer.',
+            usdaSupport: 'For questions about USDA data, visit: https://fdc.nal.usda.gov/'
+        }
     });
 });
 // Health check endpoint
